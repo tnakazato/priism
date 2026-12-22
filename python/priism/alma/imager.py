@@ -26,6 +26,7 @@ from . import gridder
 from . import visreader
 from . import visconverter
 from . import imagewriter
+from . import util
 import priism.external.sakura as sakura
 import priism.external.casa as casa
 
@@ -145,6 +146,22 @@ class AlmaSparseModelingImager(core_imager.SparseModelingImager):
                 'If you mean to accumulate multiple visibility channels into '
                 'one image channel, please use width instead of nchan.'
             )
+
+        if self.imparam.imsize[0] == self.imparam.imsize[1]:
+            nx = self.imparam.imsize[0]
+            nnx = nny = util.suggest_imsize(nx)
+        else:
+            nx, ny = self.imparam.imsize
+            nnx = util.suggest_imsize(nx)
+            nny = util.suggest_imsize(ny)
+
+        if nnx != self.imparam.imsize[0] or nny != self.imparam.imsize[1]:
+            logger.info(
+                "FFT prefers composite number of small primes "
+                "(see https://www.fftw.org/fftw3_doc/Introduction.html for detal). "
+                f"For performance, {(nnx, nny)} would be better than input grid number {self.imparam.imsize}."
+            )
+
 
     def configuregrid(self, convsupport, convsampling, gridfunction):
         if isinstance(gridfunction, str):
