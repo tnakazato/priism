@@ -132,3 +132,63 @@ class ImageConfigurationHelper(object):
                      'imsize': [M, N]}
 
         return suggested
+
+
+def trial_division(n: int) -> list[int]:
+    """Factorize given integer into a list of prime numbers.
+
+    Reference: https://en.wikipedia.org/wiki/Trial_division
+
+    Args:
+        n: Integer number
+
+    Returns:
+        Factorization result (list of prime numbers).
+    """
+    if n < 2:
+        return []
+
+    factors = []
+
+    m = n
+    while m % 2 == 0:
+        factors.append(2)
+        m //= 2
+
+    p = 3
+    while p * p <= m:
+        while m % p == 0:
+            factors.append(p)
+            m //= p
+        p += 2
+
+    if m > 1:
+        factors.append(m)
+
+    return factors
+
+
+def suggest_imsize(n: int) -> int:
+    """Suggest imaging grid size for faster FFT.
+
+    Suggested number should be a composite number of
+    smaller primes, 2, 3, 5, and 7, according to the
+    documentation of FFTW library.
+
+    https://www.fftw.org/fftw3_doc/Introduction.html
+
+    Args:
+        n: Input number.
+
+    Returns:
+        Suggested number.
+    """
+    factors = trial_division(n)
+
+    nn = n
+    factors2 = factors[:]
+    while max(factors2) > 7:
+        nn += 1
+        factors2 = trial_division(nn)
+
+    return nn
