@@ -185,6 +185,9 @@ def suggest_imsize(n: int) -> int:
     """
     factors = trial_division(n)
 
+    if len(factors) == 0:
+        return n
+
     nn = n
     factors2 = factors[:]
     while max(factors2) > 7:
