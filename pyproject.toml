@@ -9,5 +9,9 @@ version = "0.16.4"
 #dynamic = ["version"]
 dependencies = [
     "casatools",
-    "libsakurapy @ git+https://github.com/tnakazato/sakura.git@add-pyproject-toml"
+    "casatasks",
+    "finufft",
+    "libsakurapy @ git+https://github.com/tnakazato/sakura.git@add-pyproject-toml",
+    "optuna",
+    "six"
 ]
