@@ -14,7 +14,7 @@
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
 # along with PRIISM.  If not, see <https://www.gnu.org/licenses/>.
-cmake_minimum_required(VERSION 2.8.12)
+cmake_minimum_required(VERSION 3.5)
 
 project(priism)
 
@@ -24,30 +24,51 @@ option(USE_INTEL_COMPILER
 
 message(STATUS "CMAKE_BINARY_DIR=${CMAKE_BINARY_DIR}")
 
-# configure sakura
-# edit configuration files for sakura
-set(SAKURA_DIR libsakura)
-execute_process(COMMAND sed -i -e "/^add_subdirectory.g*test/d" CMakeLists.txt
-                WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/${SAKURA_DIR})
-set(SAKURA_SUBDIRECTORIES src python-binding)
-foreach(SAKURA_SUBDIR IN ITEMS src python-binding)
-  set(_DIR "${PROJECT_SOURCE_DIR}/${SAKURA_DIR}/${SAKURA_SUBDIR}")
-  message(STATUS "editing CMakeLists.txt in ${_DIR}")
-  execute_process(COMMAND sed -i -e "s@LIBRARY DESTINATION lib@LIBRARY DESTINATION priism/external/sakura@g" CMakeLists.txt
-                  WORKING_DIRECTORY ${_DIR})
-  execute_process(COMMAND sed -i -e "s@PUBLIC_HEADER DESTINATION include@PUBLIC_HEADER DESTINATION priism/external/sakura/include@g" CMakeLists.txt
-                  WORKING_DIRECTORY ${_DIR})
-  unset(_DIR)
-endforeach()
-set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/${SAKURA_DIR}/cmake-modules CACHE STRING "List of directories to search for CMake modules")
-set(BUILD_DOC OFF CACHE BOOL "Build Sakura API document")
-set(EIGEN3_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/${EIGEN_DIR})
-if (APPLE)
-  set(CMAKE_INSTALL_NAME_DIR "${CMAKE_INSTALL_PREFIX}/priism/external/sakura")
-else()
-  set(CMAKE_INSTALL_RPATH "$ORIGIN")
+# download Eigen
+set(_EIGEN3_VERSION "3.3.7")
+if(NOT EXISTS "${PROJECT_SOURCE_DIR}/eigen")
+  execute_process(
+      COMMAND git clone https://gitlab.com/libeigen/eigen.git
+      WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+  )
+  execute_process(
+      COMMAND git checkout ${_EIGEN3_VERSION}
+      WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/eigen
+  )
 endif()
-add_subdirectory(libsakura)
+
+set(EIGEN3_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/eigen)
+# set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I${EIGEN3_INCLUDE_DIR}")
+
+# download sparseimaging
+set(_SPARSEIMAGING_COMMIT_HASH "46268c1c66be33a8b09c2ebe4f59a841e3d3b21e")
+if(NOT EXISTS "${PROJECT_SOURCE_DIR}/sparseimaging")
+  execute_process(
+      COMMAND git clone https://github.com/ikeda46/sparseimaging.git
+      WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+  )
+  execute_process(
+      COMMAND git checkout ${_SPARSEIMAGING_COMMIT_HASH}
+      WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/sparseimaging
+  )
+endif()
+
+# find FFTW3
+set(FFTW3_ROOT "" CACHE PATH "FFTW3 install prefix")
+
+find_path(FFTW3_INCLUDE_DIR
+  NAMES fftw3.h
+  PATHS ${FFTW3_ROOT}/include /opt/homebrew/include /usr/local/include /usr/include
+)
+
+find_library(FFTW3_LIBRARY
+  NAMES fftw3
+  PATHS ${FFTW3_ROOT}/lib /opt/homebrew/lib /usr/local/lib /usr/lib
+)
+
+if(NOT FFTW3_INCLUDE_DIR OR NOT FFTW3_LIBRARY)
+  message(FATAL_ERROR "FFTW3 not found")
+endif()
 
 # edit makefile for sparseimaging if necessary
 set(SPARSEIMAGING_DIR sparseimaging)
@@ -137,7 +158,7 @@ add_custom_target(sparseimaging make clean
 
 # add priism module
 add_custom_target(priism ALL echo ""
-                  DEPENDS sakurapy sparseimaging)
+                  DEPENDS sparseimaging)
 
 # install libmfista
 install(PROGRAMS ${SPARSEIMAGING_BUILD_DIR}/libmfista_fft.so

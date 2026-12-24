@@ -1,3 +1,13 @@
 [build-system]
-requires = ["certifi", "cmake", "numpy", "pip", "setuptools", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["scikit-build-core", "cmake"]
+#build-backend = "setuptools.build_meta"
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "priism"
+version = "0.16.4"
+#dynamic = ["version"]
+dependencies = [
+    "casatools",
+    "libsakurapy @ git+https://github.com/tnakazato/sakura.git@add-pyproject-toml"
+]
