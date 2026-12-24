@@ -20,7 +20,7 @@ import atexit
 import logging
 
 from .reductionhelper import paraMap
-from . import libsakurapy
+import libsakurapy
 
 
 logger = logging.getLogger(__name__)
