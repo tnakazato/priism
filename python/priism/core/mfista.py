@@ -20,7 +20,7 @@ import logging
 
 import numpy as np
 
-from . import pysparseimaging
+from . import pysparseimagingnufft
 from . import sparseimagingfft
 from . import sparseimagingnufft
 
@@ -124,7 +124,7 @@ class MfistaSolverTemplate(MfistaSolverBase):
 
         run_kwargs = dict(initialimage=self.initialimage,
                           maxiter=self.maxiter, eps=self.eps, cl_box=self.clean_box)
-        if self.Executor is pysparseimaging.SparseImagingExecutor:
+        if self.Executor is pysparseimagingnufft.SparseImagingExecutor:
             # nthreads is only meaningful for the pure-Python (finufft-based)
             # executor; the C++/ctypes executors don't accept it. Once the
             # C++ solver options are removed this branch can go away.
@@ -230,7 +230,7 @@ class PyMfistaSolver(MfistaSolverTemplate):
     It calls C-function via wrapper class defined in external submodule.
     (priism.core.sparseimagingnufft.SparseImagingExecutor)
      """
-    Executor = pysparseimaging.SparseImagingExecutor
+    Executor = pysparseimagingnufft.SparseImagingExecutor
 
     def __init__(self, mfistaparam):
         """
