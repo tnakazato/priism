@@ -1,6 +1,6 @@
 casatasks>=6.7.2.0
 casatools>=6.7.2.0
 finufft
-libsakurapy @ git+https://github.com/tnakazato/sakura.git@add-pyproject-toml
+libsakurapy @ git+https://github.com/tnakazato/sakura.git@libsakura-5.4.0
 optuna
 six
