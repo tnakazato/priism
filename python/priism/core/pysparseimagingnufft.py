@@ -9,6 +9,7 @@ import finufft
 import numpy as np
 
 from . import sparseimagingnufft
+from . import pysparseimaging_util as util
 
 logger = logging.getLogger(__name__)
 
@@ -76,120 +77,9 @@ def calc_costs_nufft(
     )
     l1cost: float = np.sum(np.abs(xvec))
     n_active: int = np.sum(np.where(xvec > 0, 1, 0))
-    tsvcost: float = TSV(xvec)
+    tsvcost: float = util.TSV(xvec)
     final_cost: float = chisq / 2 + lambda_l1 * l1cost + lambda_tsv * tsvcost
     return chisq, l1cost, n_active, tsvcost, final_cost
-
-
-def soft_thresold(v: np.ndarray, eta: float) -> np.ndarray:
-    """Apply soft-thresholding to an array.
-
-    Args:
-        v: input array
-        eta: threshold value
-    Returns:
-        Soft-thresholded array
-    """
-    abs_eta = abs(eta)
-
-    return np.sign(v) * np.maximum(np.abs(v) - abs_eta, 0.0)
-
-
-def soft_thresold_nonneg(v: np.ndarray, eta: float) -> np.ndarray:
-    """Apply soft-thresholding to a non-negative array.
-
-    Args:
-        v: input array
-        eta: threshold value
-    Returns:
-        Soft-thresholded array
-    """
-    abs_eta = abs(eta)
-
-    return np.maximum(v - abs_eta, 0.0)
-
-
-def soft_threshold_box(vec: np.ndarray, eta: float, box_flag: bool, box: np.ndarray | None, threshold_func: Callable[[np.ndarray, float], np.ndarray]) -> np.ndarray:
-    """Apply soft-thresholding with box constraints.
-
-    Args:
-        vec: input numpy array
-        eta: threshold value
-        box_flag: if True, apply box constraints
-        box: box constraints array (same shape as vec) or None
-        threshold_func: vectorized function to apply for thresholding
-
-    Returns:
-        Soft-thresholded numpy array
-    """
-    nvec = threshold_func(vec, eta)
-
-    if box_flag:
-        nvec = nvec * box
-
-    return nvec
-
-
-def TSV(xvec: np.ndarray) -> float:
-    """Compute the Total Squared Variation (TSV) of an image.
-
-    Args:
-        xvec: 2D numpy array representing the image (length Nx*Ny)
-
-    Returns:
-        TSV value as a float
-    """
-    return np.square(np.diff(xvec, axis=0)).sum() + \
-        np.square(np.diff(xvec, axis=1)).sum()
-
-
-def d_TSV(xvec: np.ndarray) -> np.ndarray:
-    """Compute the gradient of the Total Squared Variation (TSV) of an image.
-
-    Args:
-        xvec: 2D numpy array representing the image (length Nx*Ny)
-
-    Returns:
-        Gradient of TSV as a numpy array of the same shape as xvec
-    """
-    dtmp = np.zeros(xvec.shape, dtype=float)
-
-    # Vertical differences
-    diff_x = np.diff(xvec, axis=0)
-    dtmp[:-1, :] -= 2 * diff_x
-    dtmp[1:, :] += 2 * diff_x
-
-    # Horizontal differences
-    diff_y = np.diff(xvec, axis=1)
-    dtmp[:, :-1] -= 2 * diff_y
-    dtmp[:, 1:] += 2 * diff_y
-
-    return dtmp
-
-
-def calc_Q_part(xvec1: np.ndarray, xvec2: np.ndarray, c: float, AyAz: np.ndarray) -> float:
-    """Calculate the Q part of the cost function.
-
-    Args:
-        xvec1: first image array (length Nx*Ny)
-        xvec2: second image array (length Nx*Ny)
-        c: current c parameter
-        AyAz: auxiliary array (length Nx*Ny)
-
-    Returns:
-        Q part value as a float
-    """
-    # x1 - x2
-    buf_vec = xvec1 - xvec2
-    # (x1 - x2)'A'(y - A x2)
-    term1 = np.dot(buf_vec, AyAz)
-    # (x1 - x2)'(x1 - x2)
-    term2 = np.square(buf_vec).sum()
-
-    logger.debug("term1: %s", term1)
-    logger.debug("term2: %s", term2)
-
-    return -term1 + c * term2 / 2
 
 
 def x2y_nufft(
@@ -441,9 +331,9 @@ def mfista_L1_TSV_core_nufft(
 
     # choose soft-threshold function
     if nonneg_flag == 0:
-        soft_th_box = partial(soft_threshold_box, threshold_func=soft_thresold)
+        soft_th_box = partial(util.soft_threshold_box, threshold_func=util.soft_thresold)
     elif nonneg_flag == 1:
-        soft_th_box = partial(soft_threshold_box, threshold_func=soft_thresold_nonneg)
+        soft_th_box = partial(util.soft_threshold_box, threshold_func=util.soft_thresold_nonneg)
     else:
         logger.error("nonneg_flag must be chosen properly.")
         return 0, 0.0, np.array([])
@@ -453,7 +343,7 @@ def mfista_L1_TSV_core_nufft(
     c = cinit
 
     logger.debug("Computing image with MFISTA using NUFFT.")
-    logger.debug("Stop if iter = %d or Delta_cost < %s", maxiter, eps)
+    logger.debug("Stop if iter = %d or Delta_cost < %e", maxiter, eps)
 
     # initial cost
     # Fourier transformation of xvec (model image) using NUFFT
@@ -481,7 +371,7 @@ def mfista_L1_TSV_core_nufft(
 
     # add TSV term to the cost
     if lambda_tsv > 0:
-        tsvcost = TSV(xvec.reshape(imshape))
+        tsvcost = util.TSV(xvec.reshape(imshape))
         costtmp += lambda_tsv * tsvcost
         logger.debug("costtmp (TSV): %s", costtmp)
 
@@ -525,11 +415,11 @@ def mfista_L1_TSV_core_nufft(
 
         if lambda_tsv > 0.0:
             # add TSV term to the cost
-            tsvcost = TSV(zvec.reshape(imshape))
+            tsvcost = util.TSV(zvec.reshape(imshape))
             Qcore += lambda_tsv * tsvcost
 
             # compute gradient of TSV term
-            dtmp = d_TSV(zvec.reshape(imshape))
+            dtmp = util.d_TSV(zvec.reshape(imshape))
             dfdx = dfdx - lambda_tsv * dtmp
 
         # inner loop for line-search / backtracking
@@ -556,10 +446,10 @@ def mfista_L1_TSV_core_nufft(
 
             if lambda_tsv > 0.0:
                 # add TSV term to the cost
-                tsvcost = TSV(xnew.reshape(imshape))
+                tsvcost = util.TSV(xnew.reshape(imshape))
                 Fval += lambda_tsv * tsvcost
 
-            Qval = calc_Q_part(xnew, zvec, c, dfdx.ravel())
+            Qval = util.calc_Q_part(xnew, zvec, c, dfdx.ravel())
             logger.debug("Qcore: %s, Qval: %s", Qcore, Qval)
             Qval += Qcore
 
@@ -688,27 +578,7 @@ def mfista_L1_TSV_core_nufft(
     return result, xvec
 
 
-
 PySparseImagingInputs = sparseimagingnufft.SparseImagingInputsNUFFT
-
-
-class PySparseImagingResults:
-    def __init__(self, nx, ny, initialimage=None):
-        self.nx = nx
-        self.ny = ny
-        nn = self.nx * self.ny
-        self.xinit = np.empty(nn, dtype=float)
-        if initialimage is None:
-            self.xinit[:] = 0
-        else:
-            self.xinit[:] = initialimage
-        self.xout = np.empty([], dtype=float)
-        self.mfista_result: PyMfistaResults | None = None
-
-    @property
-    def image(self):
-        img = self.xout.reshape((self.nx, self.ny))
-        return img
 
 
 class SparseImagingExecutor:
@@ -762,7 +632,7 @@ class SparseImagingExecutor:
         plan_vis_to_image.setpts(u_full, v_full)
 
         # run MFISTA
-        result = PySparseImagingResults(inputs.nx, inputs.ny, initialimage=initialimage)
+        result = util.PySparseImagingResults(inputs.nx, inputs.ny, initialimage=initialimage)
         chisq_initial, l1cost_initial, n_active_initial, tsvcost_initial, final_cost_initial = calc_costs_nufft(
             M=inputs.m,
             Nx=inputs.nx,
