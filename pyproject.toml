@@ -9,6 +9,9 @@ authors = [
     {name = "Takeshi Nakazato", email = "takeshi.nakazato@nao.ac.jp"},
     {name = "Shiro Ikeda"},
 ]
+maintainers = [
+    {name = "Takeshi Nakazato", email = "takeshi.nakazato@nao.ac.jp"},
+]
 description = "Python Module for Radio Interferometry Imaging with Sparse Modeling"
 readme = "README.md"
 license = "GPL-3.0-or-later"
