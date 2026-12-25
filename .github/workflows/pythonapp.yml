@@ -50,8 +50,6 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip wheel
-        # to ensure installation order
-        pip install -r requirements.txt
 
     - name: Setup casconfig environment
       run: |
@@ -65,11 +63,8 @@ jobs:
         # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
         flake8 python --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
-    - name: Build PRIISM
-      run: python3 setup.py build
-
     - name: Install PRIISM
-      run: python3 setup.py install
+      run: python3 -m pip install .
 
     - name: Check if libmfista library is created
       run: |

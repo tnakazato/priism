@@ -30,4 +30,3 @@ input = "python/priism/core/version.py"
 provider = "dynamic_metadata.from_file"
 field = "dependencies"
 path = "requirements.txt"
-
