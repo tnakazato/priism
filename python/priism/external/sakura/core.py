@@ -18,7 +18,7 @@ from __future__ import absolute_import
 
 import logging
 
-from . import libsakurapy
+import libsakurapy
 
 
 logger = logging.getLogger(__name__)

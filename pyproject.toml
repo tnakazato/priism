@@ -1,3 +1,32 @@
 [build-system]
-requires = ["certifi", "cmake", "numpy", "pip", "setuptools", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["scikit-build-core", "dynamic-metadata", "cmake"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "priism"
+dynamic = ["version", "dependencies"]
+authors = [
+    {name = "Takeshi Nakazato", email = "takeshi.nakazato@nao.ac.jp"},
+    {name = "Shiro Ikeda"},
+]
+maintainers = [
+    {name = "Takeshi Nakazato", email = "takeshi.nakazato@nao.ac.jp"},
+]
+description = "Python Module for Radio Interferometry Imaging with Sparse Modeling"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["COPYING"]
+
+[project.urls]
+Repository = "https://github.com/tnakazato/priism.git"
+Issues = "https://github.com/tnakazato/priism/issues"
+
+[[tool.dynamic-metadata]]
+provider = "scikit_build_core.metadata.regex"
+field = "version"
+input = "python/priism/core/version.py"
+
+[[tool.dynamic-metadata]]
+provider = "dynamic_metadata.from_file"
+field = "dependencies"
+path = "requirements.txt"
